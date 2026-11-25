@@ -1,0 +1,90 @@
+# budgetproof fixture: the LiteLLM proxy under test with its Postgres and
+# Redis, a fake provider, Toxiproxy in front of Postgres, and the harness.
+# The "lab" network is internal, so nothing here can reach the internet: the
+# gateway under test talks only to the fake provider, and the keys and
+# passwords below are throwaway values, not secrets.
+name: budgetproof
+
+services:
+  db:
+    image: postgres:16@sha256:07abc3f43c9395b0bdbbab36bc25ddb0e8d83cd4fcafb5fb7d6abe14ff156dd8
+    environment:
+      POSTGRES_DB: litellm
+      POSTGRES_USER: llmproxy
+      POSTGRES_PASSWORD: bp-db-password
+    tmpfs:
+      - /var/lib/postgresql/data   # a fresh database every run
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d litellm -U llmproxy"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks: [lab]
+
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [lab]
+
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0@sha256:9378ed52a28bc50edc1350f936f518f31fa95f0d15917d6eb40b8e376d1a214e
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      - ./toxiproxy.json:/config/toxiproxy.json:ro
+    networks: [lab]
+
+  fake:
+    build: {context: .., dockerfile: fixture/Dockerfile, target: fake}
+    image: budgetproof-fake:local
+    healthcheck:
+      test: ["CMD", "/fakeupstream", "-healthcheck", "http://127.0.0.1:8080/health"]
+      interval: 2s
+      retries: 15
+    networks: [lab]
+
+  litellm:
+    image: ${LITELLM_IMAGE:?set LITELLM_IMAGE to a pinned image from fixture/IMAGES.md}
+    command: ["--config", "/app/bp-config.yaml", "--port", "4000"]
+    volumes:
+      - ./${LITELLM_CONFIG:-litellm.yaml}:/app/bp-config.yaml:ro
+    environment:
+      LITELLM_MASTER_KEY: sk-bp-master-not-a-secret
+      LITELLM_SALT_KEY: sk-bp-salt-not-a-secret
+      DATABASE_URL: postgresql://llmproxy:bp-db-password@toxiproxy:5433/litellm
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      LITELLM_MIGRATION_DIR: /tmp/litellm-migrations
+      LITELLM_TELEMETRY: "False"
+    read_only: ${LITELLM_READ_ONLY:-true}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m,mode=1777
+      - /app/.cache:rw,nosuid,nodev,size=128m,mode=1777
+    depends_on:
+      db: {condition: service_healthy}
+      fake: {condition: service_healthy}
+      toxiproxy: {condition: service_started}
+      redis: {condition: service_started}
+    networks: [lab]
+
+  harness:
+    build: {context: .., dockerfile: fixture/Dockerfile, target: harness}
+    image: budgetproof-harness:local
+    profiles: [run]
+    environment:
+      BP_GATEWAY: http://litellm:4000
+      BP_MASTER_KEY: sk-bp-master-not-a-secret
+      BP_UPSTREAM: http://fake:8080
+      BP_REDIS: redis:6379
+      BP_TOXIPROXY: http://toxiproxy:8474
+      BP_LITELLM_IMAGE: ${LITELLM_IMAGE:-unknown}
+      BP_LITELLM_CONFIG: ${LITELLM_CONFIG:-litellm.yaml}
+    volumes:
+      - ../reports:/reports
+    networks: [lab]
+
+networks:
+  lab:
+    internal: true

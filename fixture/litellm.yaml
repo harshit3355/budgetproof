@@ -1,0 +1,29 @@
+# One model routed to the fake provider. Only output tokens are priced, so a
+# request's cost is exactly completion_tokens x output_cost_per_token and the
+# gateway's pre-call estimate (max_tokens x price) equals it.
+model_list:
+  - model_name: bp-model
+    litellm_params:
+      model: openai/bp-model
+      api_base: http://fake:8080/v1
+      api_key: sk-fake-upstream-not-a-secret
+      input_cost_per_token: 0
+      output_cost_per_token: 0.00001
+    model_info:
+      mode: chat
+      input_cost_per_token: 0
+      output_cost_per_token: 0.00001
+      max_tokens: 8192
+      max_input_tokens: 8192
+      max_output_tokens: 8192
+
+litellm_settings:
+  num_retries: 0
+  request_timeout: 60
+
+router_settings:
+  num_retries: 0
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

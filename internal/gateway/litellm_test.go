@@ -17,6 +17,7 @@ func TestClassify(t *testing.T) {
 		{401, `{"detail":"Authentication Error, ExceededTokenBudget: Current spend for token: 7.2e-05; Max Budget for Token: 2e-07"}`, true, 7.2e-05},
 		{400, `{"error":{"message":"ExceededBudget: User=u over budget. Spend=0.0009, Budget=0.0001"}}`, true, 0.0009},
 		{429, `{"error":{"message":"Rate limit reached for rpm"}}`, false, math.NaN()},
+		{503, `{"detail":{"error":"Budget enforcement unavailable: current spend could not be verified against Redis or the database, and an authoritative budget balance is required, so the request was rejected to avoid exceeding the configured budget. Retry shortly."}}`, false, math.NaN()},
 		{500, `internal error`, false, math.NaN()},
 	} {
 		b, v := Classify(c.status, []byte(c.body))

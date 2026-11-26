@@ -154,7 +154,10 @@ var costRes = []*regexp.Regexp{
 func Classify(status int, body []byte) (bool, float64) {
 	s := string(body)
 	l := strings.ToLower(s)
-	budget := status >= 400 && strings.Contains(l, "budget") && (strings.Contains(l, "exceed") || strings.Contains(l, "crossed"))
+	// 4xx only: with fail_closed_budget_enforcement LiteLLM answers 503 "Budget
+	// enforcement unavailable ... to avoid exceeding the configured budget" when it
+	// can't read spend. That is an availability error, not a budget refusal.
+	budget := status >= 400 && status < 500 && strings.Contains(l, "budget") && (strings.Contains(l, "exceed") || strings.Contains(l, "crossed"))
 	if !budget {
 		return false, math.NaN()
 	}

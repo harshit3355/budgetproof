@@ -265,30 +265,21 @@ func cold(ctx context.Context, e *Env, r *Result) error {
 	return nil
 }
 
-// settle polls the key's recorded spend until it equals want or stops changing
-// for three polls after the gateway's batch writer has had time to flush.
+// settle polls the key's recorded spend until it equals want or e.Settle has
+// passed. There is no early exit on a stable value: without reservation the
+// recorded spend can sit unchanged for 25 s and more before a batch write
+// lands, so only the full deadline separates a lost write from a late one.
 func (e *Env) settle(ctx context.Context, key string, want float64) (float64, error) {
 	deadline := time.Now().Add(e.Settle)
-	minWait := time.Now().Add(25 * time.Second)
 	var last float64
-	same := 0
 	var err error
 	for {
 		var v float64
-		v, err = e.GW.Spend(ctx, key)
-		if err == nil {
+		if v, err = e.GW.Spend(ctx, key); err == nil {
 			if math.Abs(v-want) <= 1e-6 {
 				return v, nil
 			}
-			if v == last {
-				same++
-			} else {
-				same = 0
-			}
 			last = v
-			if same >= 3 && time.Now().After(minWait) {
-				return v, nil
-			}
 		}
 		if time.Now().After(deadline) {
 			return last, err

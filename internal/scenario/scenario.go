@@ -5,6 +5,7 @@
 //	I2 no false refusal:  no budget refusal while the cap still had room for the request
 //	I3 no drift:          the gateway's recorded spend equals true spend once it settles
 //	I4 exactly once:      every success the gateway returned was served once upstream
+//	                      (a request that got no response may or may not have been)
 //
 // Each request costs the same known amount (completion tokens x price, with
 // input priced at 0 in the fixture), and max_tokens equals the completion, so
@@ -61,6 +62,7 @@ type Result struct {
 	Admitted        int      `json:"admitted"`
 	BudgetRefused   int      `json:"budget_refused"`
 	OtherErrors     int      `json:"other_errors"`
+	Unknown         int      `json:"unknown_outcome"` // other errors with no response at all
 	UpstreamCalls   int      `json:"upstream_calls"`
 	UpstreamServed  int      `json:"upstream_served"`
 	TrueSpend       float64  `json:"true_spend_usd"`
@@ -348,6 +350,9 @@ func tally(r *Result, outs []gateway.Outcome) {
 			}
 		default:
 			r.OtherErrors++
+			if o.Status == 0 {
+				r.Unknown++ // no response: the gateway may still have served it
+			}
 			if len(r.ErrorSamples) < 3 {
 				r.ErrorSamples = append(r.ErrorSamples, fmt.Sprintf("status %d %s%s", o.Status, o.Err, o.Body))
 			}
@@ -379,7 +384,9 @@ func check(r *Result) {
 	if math.Abs(r.Drift) > 1e-6 {
 		r.Violations = append(r.Violations, fmt.Sprintf("I3 drift: recorded spend $%.6f vs true $%.6f", r.ReportedSpend, r.TrueSpend))
 	}
-	if r.Admitted != r.UpstreamServed {
-		r.Violations = append(r.Violations, fmt.Sprintf("I4 exactly once: gateway returned %d successes, upstream served %d", r.Admitted, r.UpstreamServed))
+	// A request that got no response may or may not have been served, so
+	// served may exceed the successes by at most the unknown outcomes.
+	if r.UpstreamServed < r.Admitted || r.UpstreamServed > r.Admitted+r.Unknown {
+		r.Violations = append(r.Violations, fmt.Sprintf("I4 exactly once: gateway returned %d successes (%d requests got no response), upstream served %d", r.Admitted, r.Unknown, r.UpstreamServed))
 	}
 }

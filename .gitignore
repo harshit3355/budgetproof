@@ -1,2 +1,3 @@
 fixture/bin/
 reports/*.litellm.log
+reports/*.out

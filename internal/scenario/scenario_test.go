@@ -40,12 +40,19 @@ func TestCheckDriftAndExactlyOnce(t *testing.T) {
 	if len(r.Violations) != 2 || !strings.HasPrefix(r.Violations[0], "I3") || !strings.HasPrefix(r.Violations[1], "I4") {
 		t.Fatalf("violations %v", r.Violations)
 	}
+	// 3 requests got no response: up to 3 extra served is fine, 4 is not
+	for served, want := range map[int]int{19: 0, 20: 1} {
+		r := &Result{Cap: 1, RequestCost: 0.01, TrueSpend: float64(served) * 0.01, ReportedSpend: float64(served) * 0.01, Admitted: 16, Unknown: 3, UpstreamServed: served}
+		if check(r); len(r.Violations) != want {
+			t.Errorf("served %d: violations %v", served, r.Violations)
+		}
+	}
 }
 
 func TestTally(t *testing.T) {
 	r := &Result{}
 	tally(r, []gateway.Outcome{{Status: 200}, {Status: 400, Budget: true, CurrentCost: 0.3}, {Status: 400, Budget: true, CurrentCost: math.NaN()}, {Err: "timeout"}})
-	if r.Sent != 4 || r.Admitted != 1 || r.BudgetRefused != 2 || r.OtherErrors != 1 || *r.MaxQuotedSpend != 0.3 {
+	if r.Sent != 4 || r.Admitted != 1 || r.BudgetRefused != 2 || r.OtherErrors != 1 || r.Unknown != 1 || *r.MaxQuotedSpend != 0.3 {
 		t.Fatalf("%+v", r)
 	}
 }

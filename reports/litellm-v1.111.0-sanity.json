@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "label": "litellm-v1.111.0-sanity",
+    "litellm_image": "ghcr.io/berriai/litellm:v1.111.0@sha256:ce00096d012719d58c52cecfa373f7c6256dd1b0ff08f6fa607e10e9628f1f46",
+    "litellm_config": "litellm.yaml",
+    "started": "2026-11-26T01:03:13.768881532Z",
+    "finished": "2026-11-26T01:03:39.572030567Z",
+    "harness_version": "2077908",
+    "go_version": "go1.26.7",
+    "price_per_completion_token_usd": 0.00001,
+    "completion_tokens_per_request": 1000,
+    "repeats": 1
+  },
+  "summary": [
+    {
+      "scenario": "sanity",
+      "description": "10 sequential requests under a large budget; recorded spend must equal true spend",
+      "repeats": 1,
+      "failed": 0,
+      "repeats_with_violation": 0,
+      "mean_admitted": 10,
+      "mean_budget_refused": 0,
+      "other_errors": 0,
+      "max_overspend_usd": 0,
+      "max_overspend_pct_of_cap": 0,
+      "false_refusals": 0,
+      "max_abs_drift_usd": 0,
+      "i1_overspend": 0,
+      "i2_false_refusal": 0,
+      "i3_drift": 0,
+      "i4_exactly_once": 0
+    }
+  ],
+  "results": [
+    {
+      "scenario": "sanity",
+      "repeat": 1,
+      "run": "sanity-1-393bb2",
+      "cap_usd": 1000,
+      "request_cost_usd": 0.01,
+      "sent": 10,
+      "admitted": 10,
+      "budget_refused": 0,
+      "other_errors": 0,
+      "upstream_calls": 10,
+      "upstream_served": 10,
+      "true_spend_usd": 0.1,
+      "reported_spend_usd": 0.1,
+      "overspend_usd": 0,
+      "false_refusals": 0,
+      "drift_usd": 0,
+      "violations": [],
+      "duration_s": 25.8
+    }
+  ]
+}

@@ -120,6 +120,8 @@ What the cells mean:
 
 ## Quick start
 
+The code is public for reading; for permission to use it, open an issue.
+
 Needs Docker with Compose v2, Go 1.26 (to build two static binaries), bash, and about 3 GB of disk per LiteLLM image.
 
 ```bash
@@ -165,4 +167,4 @@ To check your own setup, put your LiteLLM config's budget-related `general_setti
 
 - Image digests are updated by hand in `fixture/IMAGES.md`.
 - CI runs the unit tests on every push. Full fixture runs happen locally or on demand, to keep Actions minutes low.
-- Licensed under Apache-2.0.
+- All rights reserved; see [LICENSE](LICENSE).

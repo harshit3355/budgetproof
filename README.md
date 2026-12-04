@@ -10,7 +10,7 @@ A shared LLM gateway in front of Azure OpenAI, Bedrock or OpenAI is how many pla
 - a pre-call **reservation**, which estimates the request's maximum cost and refuses it if that would cross the cap;
 - a **spend counter**, kept in Redis across replicas and reconciled with Postgres in the background.
 
-Both are hard to get right under concurrency, restarts and slow databases. LiteLLM's documentation describes the trade-offs, but only in words. Disabling reservation "can allow concurrent requests to exceed a configured budget". A Redis restart with an older snapshot "can let a key keep spending past its max_budget".
+Both are hard to get right under concurrency, restarts and slow databases. LiteLLM's documentation describes the trade-offs, but only in words. Disabling reservation "can allow concurrent requests to exceed a configured budget" ([Budget reservation](https://docs.litellm.ai/docs/proxy/budget_reservation)). When Redis restarts from an older snapshot, the shared spend counter "can read lower than what was really spent", and by default LiteLLM still admits the request, which "can let a budget run over" ([Fail-closed budget enforcement](https://docs.litellm.ai/docs/proxy/fail_closed_budgets)).
 
 LiteLLM's own end-to-end tests (`tests/e2e/coverage_registry/quota_management.yaml`, checked 2026-11-26) contain 26 budget checks. All of them are single-request checks of the form "blocks over limit" or "resets after window". None covers:
 - a concurrent burst at the cap;

@@ -4,6 +4,8 @@
 
 It is a test harness, not a proxy. It sends traffic only to a local fake provider, so a run costs nothing and can't touch a real account.
 
+Write-up on Medium: [30 Requests, a Cap of 10: Do LiteLLM Budgets Hold Under Load?](https://medium.com/@harshitnagila555/30-requests-a-cap-of-10-do-litellm-budgets-hold-under-load-65bc7484adc8)
+
 ## The problem
 
 A shared LLM gateway in front of Azure OpenAI, Bedrock or OpenAI is how many platform teams give out model access: one virtual key per team, each with a spend cap. LiteLLM enforces the cap in two ways:
